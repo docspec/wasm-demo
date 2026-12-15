@@ -6,7 +6,7 @@ Web Worker, in your browser tab. The file is never uploaded: importing makes no 
 
 ## Run it
 
-You need Node, Rust with the `wasm32-unknown-unknown` target, and
+You need Node 22.18 or newer, Rust with the `wasm32-unknown-unknown` target, and
 [wasm-pack](https://rustwasm.github.io/wasm-pack/). The first run compiles DocSpec, which takes a
 minute or two.
 
@@ -16,6 +16,7 @@ npm run dev
 ```
 
 Open the address Vite prints, then drop a file on the page or use **Choose a file**.
+`npm test` runs the tests, building the WASM first like `npm run dev`.
 
 ## How it works
 
@@ -25,7 +26,7 @@ Open the address Vite prints, then drop a file on the page or use **Choose a fil
   is `convert(input: Uint8Array, from: string, to: string): Uint8Array`.
 - `src/convert.worker.ts` loads the `.wasm` and calls `convert(bytes, from, "blocknote")`.
 - `src/convert.ts` picks the format from the file extension and talks to the worker.
-- `src/App.tsx` puts the resulting blocks into the editor with `editor.replaceBlocks`.
+- `src/Editor.tsx` puts the resulting blocks into the editor with `editor.replaceBlocks`.
 
 ## Update the WASM build
 
