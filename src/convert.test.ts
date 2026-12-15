@@ -85,6 +85,13 @@ test('an error from the converter rejects with its message', async () => {
   await assert.rejects(importFile(new File(['not a zip'], 'broken.docx')), { message: error })
 })
 
+test('converter output that is not JSON rejects with a clear message', async () => {
+  answer = (worker) => reply(worker, { ok: true, json: '<html>', ms: 1 })
+  await assert.rejects(importFile(new File(['# Hi'], 'a.md')), {
+    message: 'DocSpec returned output that is not valid JSON',
+  })
+})
+
 // Last: the error leaves the shared worker failed for good.
 test('a worker error rejects the import in flight and every later one', async () => {
   answer = (worker) => worker.dispatchEvent(Object.assign(new Event('error'), { message: 'boom' }))

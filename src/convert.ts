@@ -77,7 +77,12 @@ export async function importFile(file: File): Promise<Imported> {
   if (!response.ok) {
     throw new Error(response.error)
   }
-  const blocks: unknown = JSON.parse(response.json)
+  let blocks: unknown
+  try {
+    blocks = JSON.parse(response.json)
+  } catch {
+    throw new Error('DocSpec returned output that is not valid JSON')
+  }
   if (!Array.isArray(blocks)) {
     throw new Error('DocSpec returned something other than a list of blocks')
   }
