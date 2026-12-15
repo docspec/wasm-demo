@@ -42,6 +42,7 @@ jobs:
       - run: npm run format:check
       # Runs scripts/build-wasm.sh first, which compiles docspec-wasm from the pinned tag.
       - run: npm run build
+      - run: npm test
       - run: tar -czf wasm-demo-dist.tar.gz -C dist .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
