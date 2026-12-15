@@ -37,6 +37,11 @@ type Status = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string }
 
 const IDLE: Status = { kind: 'idle', text: 'Drop a DOCX, ODT, Markdown or HTML file, or choose one.' }
 
+const NO_EDITOR: Status = {
+  kind: 'error',
+  text: 'The editor could not be loaded, so the file cannot be shown. Reload the page to try again.',
+}
+
 export default function App() {
   const [blocks, setBlocks] = useState<Imported['blocks']>()
   const [status, setStatus] = useState<Status>(IDLE)
@@ -53,7 +58,7 @@ export default function App() {
   async function load(file: File | undefined) {
     if (!file) return
     if (noEditor.current) {
-      showError('The editor could not be loaded, so the file cannot be shown. Reload the page to try again.')
+      setStatus(NO_EDITOR)
       return
     }
     const call = ++latest.current
@@ -61,6 +66,11 @@ export default function App() {
     try {
       const { blocks, ms, from } = await importFile(file)
       if (call !== latest.current) return
+      // The editor can fail while the file is converting, as the converter does not wait for it.
+      if (noEditor.current) {
+        setStatus(NO_EDITOR)
+        return
+      }
       setBlocks(blocks)
       const count = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`
       setStatus({
@@ -112,7 +122,13 @@ export default function App() {
           </output>
         </div>
       </header>
-      <EditorBoundary onFail={() => (noEditor.current = true)}>
+      <EditorBoundary
+        onFail={() => {
+          noEditor.current = true
+          // A file converted just before the failure is not shown either.
+          setStatus((status) => (status.kind === 'busy' || status.kind === 'done' ? NO_EDITOR : status))
+        }}
+      >
         <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
           <Editor blocks={blocks} onError={showError} />
         </Suspense>
