@@ -11,6 +11,7 @@
     "build": "tsc -b && vite build",
     "pretest": "npm run wasm",
     "test": "node --test \"src/**/*.test.ts\"",
+    "test:e2e": "node --test \"e2e/*.test.mjs\"",
     "lint": "oxlint --ignore-pattern src/wasm",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
@@ -30,6 +31,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.97.0",
+    "playwright-core": "1.66.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3"
   }
