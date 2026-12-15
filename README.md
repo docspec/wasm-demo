@@ -41,7 +41,8 @@ Only the run that built the merged release pull request does this, so the archiv
 tag. If that run fails, use **Re-run failed jobs** on it: once the release exists, **Re-run all jobs**
 skips the upload. If its build can never pass, no release and no new release pull request follow
 until you fix `main` and remove the `autorelease: pending` label from the merged release pull
-request; release-please then moves on with the next push, and that version is not released.
+request. release-please then moves on with the next push and that version is not released; with no
+tag for it, the next release pull request's changelog lists every commit, so trim it by hand.
 [docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
 
 ## Limits
