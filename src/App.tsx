@@ -1,16 +1,17 @@
 import '@blocknote/core/fonts/inter.css'
-import { BlockNoteView } from '@blocknote/mantine'
-import '@blocknote/mantine/style.css'
-import { useCreateBlockNote } from '@blocknote/react'
-import { type DragEvent, useRef, useState } from 'react'
-import { ACCEPT, importFile } from './convert'
+import { type DragEvent, lazy, Suspense, useRef, useState } from 'react'
+import { ACCEPT, type Imported, importFile, startWorker } from './convert'
+
+// Everything else on the page shows before the editor's script has arrived. The converter starts
+// downloading only after that, so the two do not share the connection.
+const Editor = lazy(() => import('./Editor.tsx').finally(startWorker))
 
 type Status = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string }
 
 const IDLE: Status = { kind: 'idle', text: 'Drop a DOCX, ODT, Markdown or HTML file, or choose one.' }
 
 export default function App() {
-  const editor = useCreateBlockNote()
+  const [blocks, setBlocks] = useState<Imported['blocks']>()
   const [status, setStatus] = useState<Status>(IDLE)
   const [dragging, setDragging] = useState(false)
   // Counts imports, so a file that finishes after a newer one was chosen is not shown.
@@ -23,8 +24,7 @@ export default function App() {
     try {
       const { blocks, ms, from } = await importFile(file)
       if (call !== latest.current) return
-      // BlockNote needs at least one block.
-      editor.replaceBlocks(editor.document, blocks.length ? blocks : [{ type: 'paragraph' }])
+      setBlocks(blocks)
       const count = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`
       setStatus({
         kind: 'done',
@@ -75,7 +75,9 @@ export default function App() {
           </output>
         </div>
       </header>
-      <BlockNoteView editor={editor} theme="light" />
+      <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
+        <Editor blocks={blocks} />
+      </Suspense>
     </main>
   )
 }

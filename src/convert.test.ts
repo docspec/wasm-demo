@@ -35,8 +35,9 @@ test('overlapping imports each get their own result', async () => {
 test('a worker that fails before the first import rejects every import', async () => {
   // The query gives this test its own copy of the module, and so its own worker.
   const fresh = await import('./convert.ts?fails-early')
-  answer = () => {}
-  workers.at(-1)?.dispatchEvent(Object.assign(new Event('error'), { message: 'no script' }))
+  answer = () => assert.fail('the worker was asked')
+  // The page starts the worker once the editor has arrived, before any file is chosen.
+  fresh.startWorker().dispatchEvent(Object.assign(new Event('error'), { message: 'no script' }))
   await assert.rejects(fresh.importFile(new File(['A'], 'a.md')), { message: 'no script' })
   await assert.rejects(fresh.importFile(new File(['B'], 'b.md')), { message: 'no script' })
 })
