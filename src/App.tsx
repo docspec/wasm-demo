@@ -1,5 +1,5 @@
 import '@blocknote/core/fonts/inter.css'
-import { type DragEvent, lazy, Suspense, useRef, useState } from 'react'
+import { type DragEvent, lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { ACCEPT, type Imported, importFile, startWorker } from './convert'
 
 // Everything else on the page shows before the editor's script has arrived. The converter starts
@@ -17,6 +17,10 @@ export default function App() {
   // Counts imports, so a file that finishes after a newer one was chosen is not shown.
   const latest = useRef(0)
 
+  const showError = useCallback((error: unknown) => {
+    setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
+  }, [])
+
   async function load(file: File | undefined) {
     if (!file) return
     const call = ++latest.current
@@ -32,7 +36,7 @@ export default function App() {
       })
     } catch (error) {
       if (call !== latest.current) return
-      setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
+      showError(error)
     }
   }
 
@@ -76,7 +80,7 @@ export default function App() {
         </div>
       </header>
       <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
-        <Editor blocks={blocks} />
+        <Editor blocks={blocks} onError={showError} />
       </Suspense>
     </main>
   )
