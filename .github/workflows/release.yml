@@ -22,17 +22,24 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      # release-please acts on the tip of main, not on the commit this run built, so a run
-      # that is no longer the tip leaves the release to the newer run and its own build.
-      - id: tip
+      # The release is tagged at the release pull request's merge commit, so only the run that
+      # built that commit creates it, and `attach` uploads that commit's archive.
+      - id: merged
         run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          pending=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq 'any(.[]; .merge_commit_sha == env.GITHUB_SHA and any(.labels[]; .name == "autorelease: pending"))')
+          echo "release=$pending" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
       - id: release
-        if: steps.tip.outputs.sha == github.sha
+        if: steps.merged.outputs.release == 'true'
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          skip-github-pull-request: true
+      # The release pull request is rebuilt from the tip of main, so any run may update it.
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          skip-github-release: true
 
   build:
     name: Build the site

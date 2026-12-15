@@ -37,6 +37,8 @@ Write [Conventional Commits](https://www.conventionalcommits.org). On every push
 [release-please](https://github.com/googleapis/release-please) keeps a release pull request open
 that bumps the version and updates `CHANGELOG.md` from those commits. Merging it tags the version,
 creates the GitHub Release and attaches the built site as `wasm-demo-dist.tar.gz`.
+Only the run that built the merged release pull request does this, so the archive always matches the
+tag; if that build fails, there is no release until a re-run of that same run passes.
 [docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
 
 ## Limits
