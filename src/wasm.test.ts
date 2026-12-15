@@ -21,5 +21,5 @@ test('an empty document converts to an empty list', () => {
 })
 
 test('input that is not a DOCX file throws', () => {
-  assert.throws(() => toBlocks('not a zip', 'docx'))
+  assert.throws(() => convert(new TextEncoder().encode('not a zip'), 'docx', 'blocknote'))
 })
