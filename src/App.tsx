@@ -2,7 +2,7 @@ import '@blocknote/core/fonts/inter.css'
 import { BlockNoteView } from '@blocknote/mantine'
 import '@blocknote/mantine/style.css'
 import { useCreateBlockNote } from '@blocknote/react'
-import { type DragEvent, useState } from 'react'
+import { type DragEvent, useRef, useState } from 'react'
 import { ACCEPT, importFile } from './convert'
 
 type Status = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string }
@@ -13,12 +13,16 @@ export default function App() {
   const editor = useCreateBlockNote()
   const [status, setStatus] = useState<Status>(IDLE)
   const [dragging, setDragging] = useState(false)
+  // Counts imports, so a file that finishes after a newer one was chosen is not shown.
+  const latest = useRef(0)
 
   async function load(file: File | undefined) {
     if (!file) return
+    const call = ++latest.current
     setStatus({ kind: 'busy', text: `Converting ${file.name}…` })
     try {
       const { blocks, ms, from } = await importFile(file)
+      if (call !== latest.current) return
       // BlockNote needs at least one block.
       editor.replaceBlocks(editor.document, blocks.length ? blocks : [{ type: 'paragraph' }])
       const count = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`
@@ -27,6 +31,7 @@ export default function App() {
         text: `${file.name} (${from}): ${count} in ${ms.toFixed(1)} ms, converted on this device.`,
       })
     } catch (error) {
+      if (call !== latest.current) return
       setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
     }
   }
