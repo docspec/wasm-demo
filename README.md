@@ -38,7 +38,10 @@ Write [Conventional Commits](https://www.conventionalcommits.org). On every push
 that bumps the version and updates `CHANGELOG.md` from those commits. Merging it tags the version,
 creates the GitHub Release and attaches the built site as `wasm-demo-dist.tar.gz`.
 Only the run that built the merged release pull request does this, so the archive always matches the
-tag; if that build fails, there is no release until a re-run of that same run passes.
+tag. If that run fails, use **Re-run failed jobs** on it: once the release exists, **Re-run all jobs**
+skips the upload. If its build can never pass, no release and no new release pull request follow
+until you fix `main` and remove the `autorelease: pending` label from the merged release pull
+request; release-please then moves on with the next push, and that version is not released.
 [docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
 
 ## Limits
