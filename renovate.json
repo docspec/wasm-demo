@@ -17,7 +17,8 @@
       "managerFilePatterns": ["/^scripts/build-wasm\\.sh$/", "/^README\\.md$/"],
       "matchStrings": ["TAG=(?<currentValue>\\S+)", "`(?<currentValue>v\\d[^`]*)` tag"],
       "depNameTemplate": "docspec/docspec",
-      "datasourceTemplate": "github-tags"
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
     }
   ]
 }
