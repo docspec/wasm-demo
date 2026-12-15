@@ -41,7 +41,8 @@ let queue: Promise<unknown> = Promise.resolve()
 export async function importFile(file: File): Promise<Imported> {
   // A name without a dot has no extension: a file called "docx" is not a DOCX file.
   const extension = file.name.includes('.') ? (file.name.split('.').pop() ?? '').toLowerCase() : ''
-  const from = FORMATS[extension]
+  // Own keys only: "constructor" and "__proto__" are on every object.
+  const from = Object.hasOwn(FORMATS, extension) ? FORMATS[extension] : undefined
   if (!from) {
     const problem = extension
       ? `Unsupported file type ".${extension}"`
