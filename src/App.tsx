@@ -16,11 +16,15 @@ import { ACCEPT, type Imported, importFile, startWorker } from './convert'
 const Editor = lazy(() => import('./Editor.tsx').finally(startWorker))
 
 /** Keeps the rest of the page when the editor's script does not arrive or the editor breaks. */
-class EditorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class EditorBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onFail()
   }
 
   render() {
@@ -33,12 +37,19 @@ type Status = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string }
 
 const IDLE: Status = { kind: 'idle', text: 'Drop a DOCX, ODT, Markdown or HTML file, or choose one.' }
 
+const NO_EDITOR: Status = {
+  kind: 'error',
+  text: 'The editor could not be loaded, so the file cannot be shown. Reload the page to try again.',
+}
+
 export default function App() {
   const [blocks, setBlocks] = useState<Imported['blocks']>()
   const [status, setStatus] = useState<Status>(IDLE)
   const [dragging, setDragging] = useState(false)
   // Counts imports, so a file that finishes after a newer one was chosen is not shown.
   const latest = useRef(0)
+  // Set once the editor failed: a converted file would have nowhere to show.
+  const noEditor = useRef(false)
 
   const showError = useCallback((error: unknown) => {
     setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
@@ -46,11 +57,20 @@ export default function App() {
 
   async function load(file: File | undefined) {
     if (!file) return
+    if (noEditor.current) {
+      setStatus(NO_EDITOR)
+      return
+    }
     const call = ++latest.current
     setStatus({ kind: 'busy', text: `Converting ${file.name}…` })
     try {
       const { blocks, ms, from } = await importFile(file)
       if (call !== latest.current) return
+      // The editor can fail while the file is converting, as the converter does not wait for it.
+      if (noEditor.current) {
+        setStatus(NO_EDITOR)
+        return
+      }
       setBlocks(blocks)
       const count = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`
       setStatus({
@@ -102,7 +122,13 @@ export default function App() {
           </output>
         </div>
       </header>
-      <EditorBoundary>
+      <EditorBoundary
+        onFail={() => {
+          noEditor.current = true
+          // A file converted just before the failure is not shown either.
+          setStatus((status) => (status.kind === 'busy' || status.kind === 'done' ? NO_EDITOR : status))
+        }}
+      >
         <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
           <Editor blocks={blocks} onError={showError} />
         </Suspense>
