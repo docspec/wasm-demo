@@ -31,6 +31,12 @@ Open the address Vite prints, then drop a file on the page or use **Choose a fil
 
 Change `TAG` in `scripts/build-wasm.sh`. The next `npm run dev` or `npm run build` rebuilds.
 
+## Release
+
+Push a semver tag on `main`, for example `git tag v0.1.0 && git push origin v0.1.0`. The release
+workflow builds the site and attaches it to a GitHub Release as `wasm-demo-dist.tar.gz`.
+[docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
+
 ## Limits
 
 - The whole file and the whole result are held in memory during a conversion.
