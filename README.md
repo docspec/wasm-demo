@@ -31,6 +31,14 @@ Open the address Vite prints, then drop a file on the page or use **Choose a fil
 
 Change `TAG` in `scripts/build-wasm.sh`. The next `npm run dev` or `npm run build` rebuilds.
 
+## Release
+
+Write [Conventional Commits](https://www.conventionalcommits.org). On every push to `main`,
+[release-please](https://github.com/googleapis/release-please) keeps a release pull request open
+that bumps the version and updates `CHANGELOG.md` from those commits. Merging it tags the version,
+creates the GitHub Release and attaches the built site as `wasm-demo-dist.tar.gz`.
+[docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
+
 ## Limits
 
 - The whole file and the whole result are held in memory during a conversion.
