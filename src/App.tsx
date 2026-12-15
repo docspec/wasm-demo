@@ -16,11 +16,15 @@ import { ACCEPT, type Imported, importFile, startWorker } from './convert'
 const Editor = lazy(() => import('./Editor.tsx').finally(startWorker))
 
 /** Keeps the rest of the page when the editor's script does not arrive or the editor breaks. */
-class EditorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class EditorBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onFail()
   }
 
   render() {
@@ -39,6 +43,8 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   // Counts imports, so a file that finishes after a newer one was chosen is not shown.
   const latest = useRef(0)
+  // Set once the editor failed: a converted file would have nowhere to show.
+  const noEditor = useRef(false)
 
   const showError = useCallback((error: unknown) => {
     setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
@@ -46,6 +52,10 @@ export default function App() {
 
   async function load(file: File | undefined) {
     if (!file) return
+    if (noEditor.current) {
+      showError('The editor could not be loaded, so the file cannot be shown. Reload the page to try again.')
+      return
+    }
     const call = ++latest.current
     setStatus({ kind: 'busy', text: `Converting ${file.name}…` })
     try {
@@ -102,7 +112,7 @@ export default function App() {
           </output>
         </div>
       </header>
-      <EditorBoundary>
+      <EditorBoundary onFail={() => (noEditor.current = true)}>
         <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
           <Editor blocks={blocks} onError={showError} />
         </Suspense>
