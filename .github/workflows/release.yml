@@ -22,7 +22,8 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: rustup target add wasm32-unknown-unknown
-      - run: npm install --global wasm-pack@0.14.0
+      # Same install as docspec's CI; the wasm-pack npm package fails to download its binary.
+      - run: cargo install wasm-pack --version 0.14.0 --locked
       - run: npm ci
       - run: npm run lint
       # Runs scripts/build-wasm.sh first, which compiles docspec-wasm from the pinned tag.
