@@ -34,5 +34,10 @@ export async function importFile(file: File): Promise<Imported> {
   if (!response.ok) {
     throw new Error(response.error)
   }
-  return { blocks: JSON.parse(response.json), ms: response.ms, from }
+  const blocks: unknown = JSON.parse(response.json)
+  if (!Array.isArray(blocks)) {
+    throw new Error('DocSpec returned something other than a list of blocks')
+  }
+  // Only the list is checked; a block the editor rejects fails when it is inserted.
+  return { blocks: blocks as PartialBlock[], ms: response.ms, from }
 }
