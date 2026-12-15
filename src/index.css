@@ -10,10 +10,9 @@ body {
 
 main {
   box-sizing: border-box;
-  max-width: 860px;
   min-height: 100vh;
-  margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  /* The side padding centres an 860px column, so main, the drop target, spans the window. */
+  padding: 2rem max(1.5rem, calc((100% - 860px) / 2 + 1.5rem)) 4rem;
   outline: 2px dashed transparent;
   outline-offset: -8px;
 }
