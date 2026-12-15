@@ -12,6 +12,8 @@ jobs:
   release-please:
     name: Update the release PR or create the release
     if: github.event_name == 'push'
+    # No release, and no release pull request update, from a commit that does not build.
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -20,7 +22,16 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
+      # release-please acts on the tip of main, not on the commit this run built, so a run
+      # that is no longer the tip leaves the release to the newer run and its own build.
+      - id: tip
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: release
+        if: steps.tip.outputs.sha == github.sha
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
 
   build:
