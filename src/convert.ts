@@ -31,10 +31,14 @@ let queue: Promise<unknown> = Promise.resolve()
 
 /** Converts a file to BlockNote blocks on this device. One conversion at a time. */
 export async function importFile(file: File): Promise<Imported> {
-  const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+  // A name without a dot has no extension: a file called "docx" is not a DOCX file.
+  const extension = file.name.includes('.') ? (file.name.split('.').pop() ?? '').toLowerCase() : ''
   const from = FORMATS[extension]
   if (!from) {
-    throw new Error(`Unsupported file type ".${extension}". Use ${ACCEPT.replaceAll(',', ', ')}.`)
+    const problem = extension
+      ? `Unsupported file type ".${extension}"`
+      : `"${file.name}" has no file extension`
+    throw new Error(`${problem}. Use ${ACCEPT.replaceAll(',', ', ')}.`)
   }
   const bytes = new Uint8Array(await file.arrayBuffer())
   const run = () =>
