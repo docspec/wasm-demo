@@ -1,32 +1,38 @@
-# React + TypeScript + Vite
+# DocSpec WASM demo
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Import a DOCX, ODT, Markdown or HTML file into a [BlockNote](https://www.blocknotejs.org)
+editor. [DocSpec](https://github.com/docspec/docspec) does the conversion in WebAssembly, in a
+Web Worker, in your browser tab. The file is never uploaded: importing makes no network request.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need Node, Rust with the `wasm32-unknown-unknown` target, and
+[wasm-pack](https://rustwasm.github.io/wasm-pack/). The first run compiles DocSpec, which takes a
+minute or two.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open the address Vite prints, then drop a file on the page or use **Choose a file**.
+
+## How it works
+
+- `scripts/build-wasm.sh` builds the `docspec-wasm` browser package from the DocSpec
+  `v2.0.0-rc.4` tag into `src/wasm/`, because DocSpec has no npm package yet. `npm run dev` and
+  `npm run build` run it first; it does nothing when that tag is already built. Its one export
+  is `convert(input: Uint8Array, from: string, to: string): Uint8Array`.
+- `src/convert.worker.ts` loads the `.wasm` and calls `convert(bytes, from, "blocknote")`.
+- `src/convert.ts` picks the format from the file extension and talks to the worker.
+- `src/App.tsx` puts the resulting blocks into the editor with `editor.replaceBlocks`.
+
+## Update the WASM build
+
+Change `TAG` in `scripts/build-wasm.sh`. The next `npm run dev` or `npm run build` rebuilds.
+
+## Limits
+
+- The whole file and the whole result are held in memory during a conversion.
+- ODT support is basic: paragraphs, headings, links and bullet lists.
+- The editor is local only; there is no collaboration or saving.
