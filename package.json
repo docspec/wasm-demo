@@ -1,7 +1,7 @@
 {
   "name": "docspec-wasm-demo",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "wasm": "scripts/build-wasm.sh",
@@ -10,6 +10,8 @@
     "prebuild": "npm run wasm",
     "build": "tsc -b && vite build",
     "lint": "oxlint --ignore-pattern src/wasm",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -24,6 +26,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3"

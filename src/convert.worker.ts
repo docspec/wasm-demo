@@ -2,9 +2,7 @@
 import init, { convert } from './wasm/docspec_wasm.js'
 
 export type ConvertRequest = { bytes: Uint8Array; from: string }
-export type ConvertResponse =
-  | { ok: true; json: string; ms: number }
-  | { ok: false; error: string }
+export type ConvertResponse = { ok: true; json: string; ms: number } | { ok: false; error: string }
 
 const ready = init()
 

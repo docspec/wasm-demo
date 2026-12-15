@@ -50,8 +50,8 @@ export default function App() {
       <header>
         <h1>DocSpec in the browser</h1>
         <p>
-          Import a document into the editor. The conversion runs in WebAssembly in this tab; the file is
-          never uploaded.
+          Import a document into the editor. The conversion runs in WebAssembly in this tab; the file is never
+          uploaded.
         </p>
         <div className="toolbar">
           <label className="button">

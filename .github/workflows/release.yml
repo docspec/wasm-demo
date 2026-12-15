@@ -39,6 +39,7 @@ jobs:
       - run: cargo install wasm-pack --version 0.14.0 --locked
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
       # Runs scripts/build-wasm.sh first, which compiles docspec-wasm from the pinned tag.
       - run: npm run build
       - run: tar -czf wasm-demo-dist.tar.gz -C dist .
