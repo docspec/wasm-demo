@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "labels": ["dependencies"],
+  "semanticCommits": "enabled",
+  "packageRules": [
+    {
+      "description": "Require manual review for major updates",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The DocSpec tag that scripts/build-wasm.sh builds, and its mention in the README",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/build-wasm\\.sh$/", "/^README\\.md$/"],
+      "matchStrings": ["TAG=(?<currentValue>\\S+)", "`(?<currentValue>v\\d[^`]*)` tag"],
+      "depNameTemplate": "docspec/docspec",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    }
+  ]
+}
