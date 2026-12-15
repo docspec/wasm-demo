@@ -17,7 +17,17 @@ export const ACCEPT = Object.keys(FORMATS)
 
 const worker = new Worker(new URL('./convert.worker.ts', import.meta.url), { type: 'module' })
 
+// The worker catches everything while converting, so an error event means it never started.
+// It can fire before any file is chosen and is not repeated, so it is remembered here.
+let failed: Error | undefined
+worker.addEventListener('error', (event) => {
+  failed = new Error(event.message || 'The converter could not be started.')
+})
+
 export type Imported = { blocks: PartialBlock[]; ms: number; from: string }
+
+// The worker answers without saying which request it is answering, so requests take turns.
+let queue: Promise<unknown> = Promise.resolve()
 
 /** Converts a file to BlockNote blocks on this device. One conversion at a time. */
 export async function importFile(file: File): Promise<Imported> {
@@ -27,10 +37,30 @@ export async function importFile(file: File): Promise<Imported> {
     throw new Error(`Unsupported file type ".${extension}". Use ${ACCEPT.replaceAll(',', ', ')}.`)
   }
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const response = await new Promise<ConvertResponse>((resolve) => {
-    worker.onmessage = (event: MessageEvent<ConvertResponse>) => resolve(event.data)
-    worker.postMessage({ bytes, from } satisfies ConvertRequest, [bytes.buffer])
-  })
+  const run = () =>
+    new Promise<ConvertResponse>((resolve, reject) => {
+      if (failed) {
+        reject(failed)
+        return
+      }
+      // Aborting removes both listeners, whichever of them fired.
+      const settled = new AbortController()
+      const { signal } = settled
+      const onMessage = (event: MessageEvent<ConvertResponse>) => {
+        settled.abort()
+        resolve(event.data)
+      }
+      // The listener next to the worker was added first, so it has set `failed` by now.
+      const onError = () => {
+        settled.abort()
+        reject(failed)
+      }
+      worker.addEventListener('message', onMessage, { signal })
+      worker.addEventListener('error', onError, { signal })
+      worker.postMessage({ bytes, from } satisfies ConvertRequest, [bytes.buffer])
+    })
+  // Runs after the request before it has settled, whether that one worked or not.
+  const response = await (queue = queue.then(run, run))
   if (!response.ok) {
     throw new Error(response.error)
   }

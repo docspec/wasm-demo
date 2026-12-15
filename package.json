@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "npm run wasm",
     "build": "tsc -b && vite build",
+    "test": "node --test \"src/**/*.test.ts\"",
     "lint": "oxlint --ignore-pattern src/wasm",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The tests run under Node and are not part of the app.
+  "exclude": ["src/**/*.test.ts"]
 }
