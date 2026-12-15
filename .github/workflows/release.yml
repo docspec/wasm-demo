@@ -12,6 +12,8 @@ jobs:
   release-please:
     name: Update the release PR or create the release
     if: github.event_name == 'push'
+    # No release, and no release pull request update, from a commit that does not build.
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
