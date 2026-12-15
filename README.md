@@ -33,8 +33,10 @@ Change `TAG` in `scripts/build-wasm.sh`. The next `npm run dev` or `npm run buil
 
 ## Release
 
-Push a semver tag on `main`, for example `git tag v0.1.0 && git push origin v0.1.0`. The release
-workflow builds the site and attaches it to a GitHub Release as `wasm-demo-dist.tar.gz`.
+Write [Conventional Commits](https://www.conventionalcommits.org). On every push to `main`,
+[release-please](https://github.com/googleapis/release-please) keeps a release pull request open
+that bumps the version and updates `CHANGELOG.md` from those commits. Merging it tags the version,
+creates the GitHub Release and attaches the built site as `wasm-demo-dist.tar.gz`.
 [docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
 
 ## Limits

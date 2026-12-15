@@ -4,12 +4,25 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*']
 
 permissions:
   contents: read
 
 jobs:
+  release-please:
+    name: Update the release PR or create the release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+
   build:
     name: Build the site
     runs-on: ubuntu-latest
@@ -35,10 +48,11 @@ jobs:
           path: wasm-demo-dist.tar.gz
           if-no-files-found: error
 
-  release:
-    name: Publish the site archive
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+  # A release made with the workflow token starts no other workflow, so the archive is attached here.
+  attach:
+    name: Attach the site archive to the release
+    if: needs.release-please.outputs.release_created == 'true'
+    needs: [release-please, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,6 +60,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-demo-dist
-      - run: gh release create "$GITHUB_REF_NAME" wasm-demo-dist.tar.gz --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - run: gh release upload "$TAG_NAME" wasm-demo-dist.tar.gz --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
