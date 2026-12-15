@@ -41,6 +41,49 @@ test('a worker that fails before the first import rejects every import', async (
   await assert.rejects(fresh.importFile(new File(['B'], 'b.md')), { message: 'no script' })
 })
 
+test('the format follows the file extension, whatever its case', async () => {
+  let from = ''
+  answer = (worker, request) => {
+    from = request.from
+    reply(worker, { ok: true, json: '[]', ms: 1 })
+  }
+  for (const [name, format] of [
+    ['report.DOCX', 'docx'],
+    ['letter.odt', 'odt'],
+    ['notes.md', 'markdown'],
+    ['notes.markdown', 'markdown'],
+    ['page.html', 'html'],
+    ['page.htm', 'html'],
+  ]) {
+    assert.equal((await importFile(new File([''], name))).from, format)
+    assert.equal(from, format, `${name} is sent to the worker as ${format}`)
+  }
+})
+
+test('an unsupported file type is refused before the worker is asked', async () => {
+  answer = () => assert.fail('the worker was asked')
+  await assert.rejects(
+    importFile(new File([''], 'photo.png')),
+    /^Error: Unsupported file type "\.png"\. Use \.docx, /,
+  )
+})
+
+test('a file name without an extension is refused as such', async () => {
+  answer = () => assert.fail('the worker was asked')
+  await assert.rejects(
+    importFile(new File([''], 'README')),
+    /^Error: "README" has no file extension\. Use \.docx, /,
+  )
+  // Not a DOCX file, though the whole name is a known extension.
+  await assert.rejects(importFile(new File([''], 'docx')), /^Error: "docx" has no file extension\. /)
+})
+
+test('an error from the converter rejects with its message', async () => {
+  const error = 'parse error: not a valid ZIP archive'
+  answer = (worker) => reply(worker, { ok: false, error })
+  await assert.rejects(importFile(new File(['not a zip'], 'broken.docx')), { message: error })
+})
+
 // Last: the error leaves the shared worker failed for good.
 test('a worker error rejects the import in flight and every later one', async () => {
   answer = (worker) => worker.dispatchEvent(Object.assign(new Event('error'), { message: 'boom' }))
