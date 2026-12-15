@@ -1,10 +1,33 @@
 import '@blocknote/core/fonts/inter.css'
-import { type DragEvent, lazy, Suspense, useCallback, useRef, useState } from 'react'
+import {
+  Component,
+  type DragEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+} from 'react'
 import { ACCEPT, type Imported, importFile, startWorker } from './convert'
 
 // Everything else on the page shows before the editor's script has arrived. The converter starts
 // downloading only after that, so the two do not share the connection.
 const Editor = lazy(() => import('./Editor.tsx').finally(startWorker))
+
+/** Keeps the rest of the page when the editor's script does not arrive or the editor breaks. */
+class EditorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <p role="alert">The editor could not be loaded. Reload the page to try again.</p>
+  }
+}
 
 type Status = { kind: 'idle' | 'busy' | 'done' | 'error'; text: string }
 
@@ -79,9 +102,11 @@ export default function App() {
           </output>
         </div>
       </header>
-      <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
-        <Editor blocks={blocks} onError={showError} />
-      </Suspense>
+      <EditorBoundary>
+        <Suspense fallback={<div className="bn-container" aria-busy="true" />}>
+          <Editor blocks={blocks} onError={showError} />
+        </Suspense>
+      </EditorBoundary>
     </main>
   )
 }
