@@ -15,14 +15,22 @@ export const ACCEPT = Object.keys(FORMATS)
   .map((extension) => `.${extension}`)
   .join(',')
 
-const worker = new Worker(new URL('./convert.worker.ts', import.meta.url), { type: 'module' })
+let worker: Worker | undefined
 
 // The worker catches everything while converting, so an error event means it never started.
 // It can fire before any file is chosen and is not repeated, so it is remembered here.
 let failed: Error | undefined
-worker.addEventListener('error', (event) => {
-  failed = new Error(event.message || 'The converter could not be started.')
-})
+
+/** Starts the worker, which downloads the converter. Does nothing when it is already running. */
+export function startWorker(): Worker {
+  if (!worker) {
+    worker = new Worker(new URL('./convert.worker.ts', import.meta.url), { type: 'module' })
+    worker.addEventListener('error', (event) => {
+      failed = new Error(event.message || 'The converter could not be started.')
+    })
+  }
+  return worker
+}
 
 export type Imported = { blocks: PartialBlock[]; ms: number; from: string }
 
@@ -41,6 +49,7 @@ export async function importFile(file: File): Promise<Imported> {
     throw new Error(`${problem}. Use ${ACCEPT.replaceAll(',', ', ')}.`)
   }
   const bytes = new Uint8Array(await file.arrayBuffer())
+  const worker = startWorker()
   const run = () =>
     new Promise<ConvertResponse>((resolve, reject) => {
       if (failed) {
@@ -54,7 +63,7 @@ export async function importFile(file: File): Promise<Imported> {
         settled.abort()
         resolve(event.data)
       }
-      // The listener next to the worker was added first, so it has set `failed` by now.
+      // The listener added in `startWorker` came first, so it has set `failed` by now.
       const onError = () => {
         settled.abort()
         reject(failed)
