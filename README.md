@@ -39,6 +39,12 @@ that bumps the version and updates `CHANGELOG.md` from those commits. Merging it
 creates the GitHub Release and attaches the built site as `wasm-demo-dist.tar.gz`.
 [docspec.github.io](https://github.com/docspec/docspec.github.io) deploys a pinned release.
 
+The release pull request is opened by `github-actions[bot]`, so GitHub holds its build until a
+maintainer clicks "Approve workflows to run" on it; until then the check shows no jobs, and when one
+was merged unapproved, its held build was then marked as failed. Approving is optional and
+that red check is harmless: the push run on `main` builds and tests the merged commit before
+anything is released.
+
 ## Limits
 
 - The whole file and the whole result are held in memory during a conversion.
