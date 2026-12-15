@@ -37,6 +37,9 @@ jobs:
   build:
     name: Build the site
     runs-on: ubuntu-latest
+    env:
+      # One place for the version: it is the cache key and what gets installed.
+      WASM_PACK_VERSION: 0.14.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +49,19 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: rustup target add wasm32-unknown-unknown
+      - id: wasm-pack
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/wasm-pack
+          key: wasm-pack-${{ env.WASM_PACK_VERSION }}-${{ runner.os }}
       # Same install as docspec's CI; the wasm-pack npm package fails to download its binary.
-      - run: cargo install wasm-pack --version 0.14.0 --locked
+      - if: steps.wasm-pack.outputs.cache-hit != 'true'
+        run: cargo install wasm-pack --version "$WASM_PACK_VERSION" --locked
+      # scripts/build-wasm.sh skips the clone and the compile when src/wasm holds its pinned tag.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src/wasm
+          key: docspec-wasm-${{ runner.os }}-wasm-pack-${{ env.WASM_PACK_VERSION }}-${{ hashFiles('scripts/build-wasm.sh') }}
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
