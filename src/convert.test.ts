@@ -69,6 +69,16 @@ test('an unsupported file type is refused before the worker is asked', async () 
   )
 })
 
+test('an extension that names a property every object has is still unsupported', async () => {
+  answer = () => assert.fail('the worker was asked')
+  for (const extension of ['constructor', '__proto__']) {
+    await assert.rejects(
+      importFile(new File([''], `notes.${extension}`)),
+      new RegExp(`^Error: Unsupported file type "\\.${extension}"\\. `),
+    )
+  }
+})
+
 test('a file name without an extension is refused as such', async () => {
   answer = () => assert.fail('the worker was asked')
   await assert.rejects(
