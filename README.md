@@ -56,3 +56,7 @@ anything is released.
 - The whole file and the whole result are held in memory during a conversion.
 - ODT support is basic: paragraphs, headings, links and bullet lists.
 - The editor is local only; there is no collaboration or saving.
+
+## License
+
+[MIT](LICENSE)
