@@ -1,14 +1,5 @@
 import '@blocknote/core/fonts/inter.css'
-import {
-  Component,
-  type DragEvent,
-  lazy,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useRef,
-  useState,
-} from 'react'
+import { Component, type DragEvent, lazy, type ReactNode, Suspense, useRef, useState } from 'react'
 import { ACCEPT, type Imported, importFile, startWorker } from './convert'
 
 // Everything else on the page shows before the editor's script has arrived. The converter starts
@@ -51,9 +42,9 @@ export default function App() {
   // Set once the editor failed: a converted file would have nowhere to show.
   const noEditor = useRef(false)
 
-  const showError = useCallback((error: unknown) => {
+  function showError(error: unknown) {
     setStatus({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
-  }, [])
+  }
 
   async function load(file: File | undefined) {
     if (!file) return
